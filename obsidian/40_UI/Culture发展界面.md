@@ -8,163 +8,111 @@ aliases: [实现-UI, Culture SubTab, 已获节点面板, 节点悬浮窗]
 
 # Culture 发展界面
 
-当前 UI 负责让玩家查看一个 Culture 的研究状态和已获得节点，不承担玩家主动选择研究目标的功能。
-
-主要实现：
-
-- `Source/UI/EraSubtab.cs`
-- `Source/Content/EraNodeTooltip.cs`
-
-项目内 UI 开发规范另见代码仓库 `Prompts/UI.md`。
-
-## 系统边界
-
-本界面展示：
-
-- 当前研究目标
-- 当前 / 所需经验
-- 上一年获得的经验
-- 核心人口统计
-- 已获得节点数量与节点图标
-- 节点悬浮详情
-
-业务规则仍由对应系统主文档定义：
-
-- 研究循环 → [[文明发展循环]]
-- 核心人口 → [[核心发展人口]]
-- 成本 → [[研发成本]]
-- 时代 / 专精 → [[时代与专精]]
-- 节点数据 → [[节点表]]
-
-## SubTab 注入位置
-
-在原版 `CultureWindow` 的 `Background/Tabs` 中克隆一个原版 `WindowMetaTab`，排在“主要信息”正下方。
-
-插入位置使用目标 tab 的兄弟序号 +1，不依赖绝对索引。
-
-图标当前使用：
+当前实现：
 
 ```text
-ui/Icons/iconKnowledge
+Source/UI/EraSubtab.cs
+Source/Content/EraNodeTooltip.cs
+Source/Patch/PatchAll.cs
 ```
 
-注入时机：
+UI 负责 **展示 Culture 研究状态与已获节点**，当前不提供玩家主动选择研究节点的交互。
+
+## 注入
+
+Harmony Postfix：
 
 ```text
 CultureWindow.showTopPartInformation
 ```
 
-Harmony Postfix。
-
-不能直接挂 `startShowingWindow`，因为该方法只声明在泛型基类，具体原因见 [[踩坑记录]]。
-
-## 原版标签条空位处理
-
-原版标签条中存在名为 `space` 的纯视觉占位节点。
-
-加入新入口后，为避免标签条无意义变长，当前只移除“有趣的生物”上方对应的一段空位补偿；“王国 ↔ 名字字形”之间的分隔保留。
-
-判定不能只看某个 `Graphic` 自身 alpha，需考虑 `CanvasGroup` 造成的整棵子树隐藏。详细运行时陷阱见 [[踩坑记录]]。
-
-## 内容区
-
-宽度使用：
+NewEra 克隆一个原版 `WindowMetaTab` 作为 Culture 发展页入口，放在“主要信息”附近，并使用：
 
 ```text
-transform_content.rect.width - 30
+ui/Icons/iconKnowledge
 ```
 
-并设置 `flexibleWidth = 0`，防止被父布局继续拉伸。
+不挂 `startShowingWindow`，因为该方法声明位置与 Harmony 查找方式在第一阶段曾导致补丁失败。
 
-当前状态区域复用原版 `ui/KeyValueFieldStats`，另加自绘经验条。
+## 当前状态区
 
-| 行 | 内容 |
+当前展示：
+
+| 项 | 数据 |
 | --- | --- |
-| 当前研究 | 节点名 + 时代；槽位空时显示“待选择” |
-| 经验条 | 当前经验 / 实际所需经验，并在条上叠加文字 |
-| 上一年获得的经验 | `LastGain` |
-| 核心人口 | 上一年实际采用的核心人口 / 总人口 |
-| 已获节点 | 青铜 / 白银 / 黄金三个计数；专精计入所属时代 |
+| 当前研究 | `SlotNodeId` 对应节点；空槽显示“待选择” |
+| 经验进度 | `Xp / EraCost.GetEffective(SlotRequiredXp, XP_ADJUST)` |
+| 上一年获得经验 | `LastGain` |
+| 核心人口 | `LastCorePop / LastTotalPop` |
+| 已获节点数 | Bronze / Silver / Gold 分时代计数 |
 
-经验条填充比例通过 `anchorMax.x` 控制。
+注意：“待选择”只是空槽文案。当前系统没有玩家选节点按钮；年度系统会在有合法候选时自动随机入槽。
 
 ## 已获节点面板
 
-### 展示原则
+当前行为：
 
-- 按时代分组
 - 只显示已经获得的节点
-- 不显示未解锁黑框
-- 空时代分组不创建
-- 不额外显示时代组名，时代通过描边颜色识别
+- 按 Bronze / Silver / Gold 分组
+- 空组不创建
+- 时代主要通过描边色区分
+- 专精节点保留描边呼吸动画
+- 普通节点关闭呼吸动画并常亮
 
-### 容器与布局
-
-每组使用深色内陷背景框，节点图标使用 `GridLayoutGroup` 排布。
-
-`GridLayoutGroup.padding` 保留 5 像素边距。
-
-分组高度按：
-
-```text
-列数 = 可用宽度 / 单元格宽度
-行数 = ceil(节点数 / 列数)
-```
-
-自行计算，不依赖 `ContentSizeFitter`。
-
-原因是父布局组的 `childControlHeight` 关闭，读取的是子节点当前 rect 高度，交给 Fitter 会产生一帧延迟。
-
-### 节点按钮
-
-节点图标复用：
+节点按钮复用：
 
 ```text
 ui/culture_window_elements/CultureTraitButton
 ```
 
-克隆后必须正确初始化并关闭不适用行为，详细步骤见 [[踩坑记录]]。
+布局高度由代码按网格行数计算，不依赖 `ContentSizeFitter` 自动追高。
 
-描边使用原版 `IconOutline`：
+## Tooltip
 
-- 颜色按 [[时代与专精]]
-- 普通节点关闭呼吸动画并保持常亮
-- 专精节点保留呼吸动画
-
-## 节点悬浮窗
-
-向 `AssetManager.tooltips` 注册独立 `TooltipAsset`：
+自定义 Tooltip 类型：
 
 ```text
 id = newera_node
 prefab_id = tooltips/tooltip_trait
 ```
 
-复用原版特质悬浮窗外观，但由自定义回调填充最终文本。
+当前映射：
 
-### 槽位映射
-
-| 原版槽位 | NewEra 用途 |
+| 原槽位 | NewEra 内容 |
 | --- | --- |
 | 名字 | 节点名，时代色 |
-| 图标 | 节点图标；关闭原版额外外框 |
-| 稀有度文字 | 时代名，时代色 |
-| 稀有度星级 | 不使用 |
-| `IconedText` | 节点标签，最多四个，两行两列 |
-| `Species` | 不使用 |
-| 描述 | 专精标记 + 节点简述 |
-| 属性行 | 节点效果 `base_stats`；空时隐藏 |
-| 底部描述 | `_info_2` 氛围文本；缺键隐藏 |
+| 图标 | 节点图标 |
+| 稀有度文字 | 节点时代 |
+| 星级 | 关闭 |
+| IconedText | 标签，最多四个 |
+| Species | 关闭 |
+| 描述 | 专精标记 + 简述 |
+| 属性行 | `base_stats`；空时隐藏 |
+| 底部描述 | `_info_2`；缺键隐藏 |
 
-每次显示都必须无条件重置所有可能残留的槽位，因为原版 Tooltip 不会自动重置全部 UI 状态。
+Tooltip 回调必须完整重写可能残留的状态，因为原版不会自动清空全部槽位。
 
-不要复用原版 `"tip"` 类型来显示已经拼好的最终文本；它会再次把文本当本地化键查询。当前回调使用 `setDescription` 直接写最终字符串。
+## 当前技术取舍
 
-## 修改影响
+- 内容宽度使用 `rect.width`，不是拉伸锚点下不可靠的 `sizeDelta.x`。
+- 自建区域设置明确宽度 / `flexibleWidth`。
+- 克隆 `CultureTraitButton` 后主动 `create()` 再绑定 NewEra hover。
+- `IconOutline` 生成不可读贴图时可能抛异常，当前捕获后仍使用已有描边外观。
 
-修改 UI 时优先确认：
+更完整的运行时陷阱记录在 `60_开发参考/踩坑记录.md`。
 
-- 是否只改变展示，而没有暗中改变业务规则
-- 原版预制体生命周期与 CanvasGroup 行为
-- 当前节点数据与本地化键是否仍匹配
-- [[踩坑记录]] 中已经确认的运行时限制
+## 当前 UI 不证明业务功能已完成
+
+Tooltip 已有 `base_stats` 展示槽位，不代表 Culture 节点属性效果已经注入 Actor。
+
+时代计数 / 时代色存在，也不代表完整 Era 状态系统已实现。
+
+## 修改时检查
+
+```text
+10_文明发展/文明发展循环.md
+20_节点系统/节点表.md
+30_时代与专精/时代与专精.md
+50_技术实现/已知问题与技术债.md
+60_开发参考/踩坑记录.md
+```
