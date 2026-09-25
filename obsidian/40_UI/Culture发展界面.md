@@ -12,8 +12,8 @@ aliases: [实现-UI, Culture SubTab, 已获节点面板, 节点悬浮窗]
 
 ```text
 Source/UI/EraSubtab.cs
-Source/Content/EraNodeTooltip.cs
-Source/Patch/PatchAll.cs
+Source/UI/EraNodeTooltip.cs
+Source/Patch/PatchCultureWindow.cs
 ```
 
 UI 负责 **展示 Culture 研究状态与已获节点**，当前不提供玩家主动选择研究节点的交互。
