@@ -24,3 +24,6 @@ opencode.json
 
 # Obsidian 应用配置暂不进入仓库
 .obsidian/
+
+# 归档压缩包
+*.zip

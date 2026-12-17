@@ -8,7 +8,7 @@ aliases: [参考-原版API速查, 原版API, API速查]
 
 # WorldBox API 速查
 
-本页记录 NewEra 第一阶段实际使用 / 核对过的 API。修改补丁前仍应以本地 `.GameSource` 对当前版本进行最终确认。
+运行基线为 WorldBox 0.51.2。接口对照 NewEra 1.x 历史消费点；修改补丁前在本地 `NewEra/.GameSource/` 核对声明。
 
 ## Culture / Actor
 
@@ -22,6 +22,19 @@ aliases: [参考-原版API速查, 原版API, API速查]
 | Culture id | `culture.getID()` |
 
 当前研究系统实际遍历 `culture.units`，过滤 null / rekt，再使用 `actor.intelligence` 排序。
+
+## 城市、王国与日志
+
+| 用途 | 当前 API |
+| --- | --- |
+| 遍历世界城市 | `World.world.cities.list` |
+| 城市当前归属 | `city.culture`、`city.kingdom` |
+| 城市建筑与库存 | `city.buildings`、`city.getResourcesAmount(resource)` |
+| 王国居民和属城 | `kingdom.units`、`kingdom.getCities()` |
+| 城市转入其他王国 | `City.joinAnotherKingdom` |
+| 原版世界日志 | `WorldLogMessage`、`db.DBInserter.insertLog(message)` |
+
+目前通过 `CityTechnologyResearch`、`KingdomAdministrationResearch` 与 `EraDevelopmentHistory` 等项目代码消费这些接口。
 
 ## 时间 / 加载
 
@@ -110,7 +123,7 @@ IconOutline.show(...)
 FadeInOutAnimation
 ```
 
-这些 API 的运行时陷阱集中在 `60_开发参考/踩坑记录.md`。
+这些 API 的运行时陷阱集中在 `10_新纪元1.0/1.0实现摘记.md`。
 
 ## 随机
 
