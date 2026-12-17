@@ -8,7 +8,7 @@ aliases: [参考-原版API速查, 原版API, API速查]
 
 # WorldBox API 速查
 
-运行基线为 WorldBox 0.51.2。接口对照 NewEra 当前消费点；修改补丁前在本地 `NewEra/.GameSource/` 核对声明。
+运行基线为 WorldBox 0.51.2。接口对照 NewEra 1.x 历史消费点；修改补丁前在本地 `NewEra/.GameSource/` 核对声明。
 
 ## Culture / Actor
 
@@ -123,7 +123,7 @@ IconOutline.show(...)
 FadeInOutAnimation
 ```
 
-这些 API 的运行时陷阱集中在 `30_技术记录/工程/踩坑记录.md`。
+这些 API 的运行时陷阱集中在 `10_新纪元1.0/1.0实现摘记.md`。
 
 ## 随机
 
